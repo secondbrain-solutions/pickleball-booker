@@ -14,12 +14,17 @@ MOCK_RESPONSE_TUESDAY = {
 @pytest.mark.asyncio
 async def test_parse_intent_sends_correct_contract():
     mock_msg = SimpleNamespace(
-        content=[SimpleNamespace(text=json.dumps(MOCK_RESPONSE_TUESDAY))]
+        # parse_intent prepends "{" to the response, so mock text omits the leading "{"
+        content=[SimpleNamespace(text=json.dumps(MOCK_RESPONSE_TUESDAY)[1:])]
     )
 
     with patch("app.intent.client") as mock_client:
         mock_client.messages.create = AsyncMock(return_value=mock_msg)
-        await parse_intent("Tuesday morning")
+        result = await parse_intent("Tuesday morning")
+
+        assert result["dates"] == ["20260519"]
+        assert result["time_range"]["start"] == "0600"
+        assert "_parse_failed" not in result
 
         call_args = mock_client.messages.create.call_args
         assert call_args.kwargs["model"] == "claude-haiku-4-5-20251001"
