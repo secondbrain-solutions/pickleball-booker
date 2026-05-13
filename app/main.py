@@ -1,6 +1,3 @@
-from dotenv import load_dotenv
-load_dotenv()
-
 import logging
 from datetime import datetime
 
@@ -29,18 +26,29 @@ def _filter_by_time_range(slots: list[dict], start: str, end: str) -> list[dict]
     start_int = int(start)
     end_int = int(end)
 
-    def in_range(slot: dict) -> bool:
-        time_str = slot["time"].strip().lower()
-        is_pm = "pm" in time_str
-        time_str = time_str.replace("am", "").replace("pm", "")
-        parts = time_str.split(":")
-        hour = int(parts[0])
-        minute = int(parts[1]) if len(parts) > 1 else 0
+    def parse_time(time_str: str) -> int | None:
+        """Parse '6:00am' or '2:30pm' to HHMM int. Returns None if unparseable."""
+        import re
+        m = re.search(r'(\d{1,2}):(\d{2})\s*(am|pm)', time_str.strip().lower())
+        if not m:
+            m = re.search(r'(\d{1,2})\s*(am|pm)', time_str.strip().lower())
+            if not m:
+                return None
+            hour, minute = int(m.group(1)), 0
+            period = m.group(2)
+        else:
+            hour, minute = int(m.group(1)), int(m.group(2))
+            period = m.group(3)
         if hour == 12:
-            hour = 0 if not is_pm else 12
-        elif is_pm:
+            hour = 0 if period == "am" else 12
+        elif period == "pm":
             hour += 12
-        slot_time = hour * 100 + minute
+        return hour * 100 + minute
+
+    def in_range(slot: dict) -> bool:
+        slot_time = parse_time(slot["time"])
+        if slot_time is None:
+            return False
         return start_int <= slot_time < end_int
 
     return [s for s in slots if in_range(s)]
@@ -51,7 +59,7 @@ async def chat(req: ChatRequest):
     if not req.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
 
-    intent = await parse_intent(req.message)
+    intent = parse_intent(req.message)
 
     if intent.get("_parse_failed"):
         return ChatResponse(

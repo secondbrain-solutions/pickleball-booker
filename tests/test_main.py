@@ -22,7 +22,7 @@ MOCK_SLOTS = [
 
 @pytest.mark.asyncio
 async def test_chat_returns_message():
-    with patch("app.main.parse_intent", new_callable=AsyncMock, return_value=MOCK_INTENT), \
+    with patch("app.main.parse_intent", return_value=MOCK_INTENT), \
          patch("app.main.fetch_availability", new_callable=AsyncMock, return_value=MOCK_SLOTS):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
@@ -43,7 +43,7 @@ async def test_chat_empty_message():
 
 @pytest.mark.asyncio
 async def test_chat_parse_failure_returns_helpful_message():
-    with patch("app.main.parse_intent", new_callable=AsyncMock, return_value=MOCK_INTENT_FAILED):
+    with patch("app.main.parse_intent", return_value=MOCK_INTENT_FAILED):
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:
             resp = await ac.post("/chat", json={"message": "asdfghjkl"})
