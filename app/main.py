@@ -1,8 +1,8 @@
-import logging
-from datetime import datetime
-
 from dotenv import load_dotenv
 load_dotenv()
+
+import logging
+from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
