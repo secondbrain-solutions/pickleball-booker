@@ -30,21 +30,42 @@ def _next_weekday(today: date, target_weekday: int, force_next_week: bool = Fals
     return today + timedelta(days=days_ahead)
 
 
+COURT_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
+
+
 def _parse_specific_time(text: str) -> tuple[str, str] | None:
-    """Parse a specific time like '6pm', '10am', '6:30pm' into a 2-hour window."""
-    match = re.search(r'(\d{1,2})(?::(\d{2}))?\s*(am|pm)', text)
+    """Parse a specific time like '6pm', '10am', '6:30pm', '8 a.m.' into a 1-hour window."""
+    match = re.search(r'(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)', text)
     if not match:
         return None
     hour = int(match.group(1))
-    is_pm = match.group(3) == "pm"
+    period = match.group(3).replace('.', '').lower()
+    is_pm = period == "pm"
     if hour == 12:
         hour = 0 if not is_pm else 12
     elif is_pm:
         hour += 12
     start = f"{hour:02d}00"
-    end_hour = min(hour + 2, 23)
+    end_hour = min(hour + 1, 23)
     end = f"{end_hour:02d}00"
     return (start, end)
+
+
+def _parse_specific_court(text: str) -> int | None:
+    """Parse 'court 3', 'pickleball 3', 'court three' into a court number."""
+    m = re.search(r'(?:court|pickleball)\s*(\d{1,2})\b', text)
+    if m:
+        return int(m.group(1))
+    m = re.search(
+        r'(?:court|pickleball)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b',
+        text,
+    )
+    if m:
+        return COURT_WORDS[m.group(1)]
+    return None
 
 
 def parse_intent(user_message: str) -> dict:
@@ -84,11 +105,13 @@ def parse_intent(user_message: str) -> dict:
 
     # Parse time range
     time_range = None
+    specific_time = False
 
     # Check for specific time first
     specific = _parse_specific_time(text)
     if specific:
         time_range = {"start": specific[0], "end": specific[1]}
+        specific_time = True
 
     # Check for named periods
     if not time_range:
@@ -101,5 +124,12 @@ def parse_intent(user_message: str) -> dict:
     if not time_range:
         time_range = {"start": "0600", "end": "2200"}
 
+    specific_court = _parse_specific_court(text)
+
     date_strings = [d.strftime("%Y%m%d") for d in dates[:7]]
-    return {"dates": date_strings, "time_range": time_range}
+    return {
+        "dates": date_strings,
+        "time_range": time_range,
+        "specific_time": specific_time,
+        "specific_court": specific_court,
+    }

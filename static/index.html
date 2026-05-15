@@ -17,10 +17,22 @@
     background: #1a7f37;
     color: white;
     padding: 16px;
-    text-align: center;
-    font-size: 18px;
-    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
+  header .title { font-size: 18px; font-weight: 600; }
+  header button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    line-height: 1;
+  }
+  header button:hover { background: rgba(255,255,255,0.15); }
   #messages {
     flex: 1;
     overflow-y: auto;
@@ -36,10 +48,7 @@
     line-height: 1.5;
     word-wrap: break-word;
   }
-  .msg a {
-    color: #1a7f37;
-    font-weight: 600;
-  }
+  .msg a { color: #1a7f37; font-weight: 600; }
   .user {
     align-self: flex-end;
     background: #1a7f37;
@@ -80,10 +89,142 @@
     cursor: pointer;
   }
   #input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Profiles panel */
+  #panel-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+  }
+  #panel-overlay.open { display: block; }
+  #profiles-panel {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: min(360px, 100%);
+    background: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -4px 0 16px rgba(0,0,0,0.2);
+    overflow-y: auto;
+  }
+  #panel-header {
+    background: #1a7f37;
+    color: white;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 17px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  #panel-header button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  #panel-body { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+
+  .profile-card {
+    background: white;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .profile-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .profile-name { font-weight: 600; font-size: 16px; }
+  .profile-detail { font-size: 13px; color: #666; margin-bottom: 2px; }
+  .profile-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  .bookmarklet-link {
+    display: inline-block;
+    padding: 7px 14px;
+    background: #1a7f37;
+    color: white;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: grab;
+  }
+  .bookmarklet-link:hover { background: #145c28; }
+  .copy-btn {
+    padding: 7px 14px;
+    background: #f0f2f5;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #333;
+  }
+  .copy-btn:hover { background: #e4e6e9; }
+  .delete-btn {
+    padding: 7px 14px;
+    background: none;
+    border: 1px solid #e53935;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #e53935;
+    margin-left: auto;
+  }
+  .delete-btn:hover { background: #fdecea; }
+  .drag-hint { font-size: 11px; color: #999; margin-top: 6px; }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .add-form {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .add-form input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+  }
+  .add-form input:focus { border-color: #1a7f37; }
+  .add-form button {
+    padding: 11px;
+    background: #1a7f37;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .add-form button:hover { background: #145c28; }
+  .empty-state { color: #999; font-size: 14px; text-align: center; padding: 8px 0; }
 </style>
 </head>
 <body>
-<header>Pickleball Booker</header>
+<header>
+  <span class="title">Pickleball Booker</span>
+  <button onclick="openPanel()" title="Profiles">&#9881;</button>
+</header>
 <div id="messages">
   <div class="msg bot">Hi! Tell me when you'd like to play and I'll find available courts. Try "Tuesday morning" or "this weekend arvo".</div>
 </div>
@@ -91,6 +232,32 @@
   <input type="text" id="msg-input" placeholder="When do you want to play?" autofocus>
   <button id="send-btn" onclick="send()">Send</button>
 </div>
+
+<div id="panel-overlay" onclick="closePanel(event)">
+  <div id="profiles-panel" onclick="event.stopPropagation()">
+    <div id="panel-header">
+      <span>Profiles</span>
+      <button onclick="closePanel()">&times;</button>
+    </div>
+    <div id="panel-body">
+      <div>
+        <div class="section-title">Saved profiles</div>
+        <div id="profile-list"></div>
+      </div>
+      <div>
+        <div class="section-title">Add profile</div>
+        <div class="add-form">
+          <input type="text" id="pf-label" placeholder="Label (e.g. Mum, Dad)">
+          <input type="text" id="pf-name" placeholder="Full name">
+          <input type="tel" id="pf-phone" placeholder="Phone number">
+          <input type="email" id="pf-email" placeholder="Email address">
+          <button onclick="saveProfile()">Save Profile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   const messages = document.getElementById('messages');
   const input = document.getElementById('msg-input');
@@ -133,6 +300,9 @@
       loader.remove();
       if (resp.ok) {
         addMsg(data.response, 'bot');
+        if (data.booking_url) {
+          setTimeout(() => { window.location.href = data.booking_url; }, 800);
+        }
       } else {
         addMsg('Sorry, something went wrong. Try again?', 'bot');
       }
@@ -142,6 +312,107 @@
       loader.remove();
       btn.disabled = false;
       input.focus();
+    }
+  }
+
+  // --- Profiles ---
+
+  function loadProfiles() {
+    return JSON.parse(localStorage.getItem('pb_profiles') || '[]');
+  }
+
+  function storeProfiles(profiles) {
+    localStorage.setItem('pb_profiles', JSON.stringify(profiles));
+  }
+
+  function makeBookmarklet(profile) {
+    const data = JSON.stringify({name: profile.name, phone: profile.phone, email: profile.email, label: profile.label});
+    const js = `(function(){var p=${data};function fill(id,v){var e=document.getElementById(id);if(!e)return;try{var s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;s.call(e,v);}catch(x){e.value=v;}e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}fill('name',p.name);fill('contactNumber',p.phone);fill('email',p.email);fill('confirmEmail',p.email);var cb=document.getElementById('disclaimerAgreed1')||document.getElementById('disclaimerAgreed');if(cb&&!cb.checked)cb.click();var d=document.createElement('div');d.style.cssText='position:fixed;top:16px;right:16px;background:#1a7f37;color:white;padding:12px 20px;border-radius:8px;font-size:15px;z-index:99999;box-shadow:0 2px 8px rgba(0,0,0,.3)';d.textContent='✓ Filled for '+p.label+' — opening payment...';document.body.appendChild(d);setTimeout(function(){var btns=Array.from(document.querySelectorAll('button,input[type=submit],input[type=button],a.btn,a.button'));var kws=['next','continue','proceed','book now','submit','confirm','pay'];var found=null;for(var i=0;i<kws.length&&!found;i++){found=btns.find(function(b){var t=((b.textContent||b.value||'')+'').trim().toLowerCase();return t===kws[i];});if(!found)found=btns.find(function(b){var t=((b.textContent||b.value||'')+'').trim().toLowerCase();return t.indexOf(kws[i])!==-1;});}if(!found)found=btns.find(function(b){return b.type==='submit';});if(found){found.click();setTimeout(function(){d.remove();},2500);}else{d.style.background='#e53935';d.textContent='Filled, but Next button not found — please tap it manually';setTimeout(function(){d.remove();},5000);}},700);})()`;
+    return 'javascript:' + encodeURIComponent(js);
+  }
+
+  function renderProfiles() {
+    const list = document.getElementById('profile-list');
+    const profiles = loadProfiles();
+    if (profiles.length === 0) {
+      list.innerHTML = '<p class="empty-state">No profiles yet. Add one below.</p>';
+      return;
+    }
+    list.innerHTML = '';
+    profiles.forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = 'profile-card';
+      card.style.marginBottom = i < profiles.length - 1 ? '10px' : '0';
+      const bmUrl = makeBookmarklet(p);
+      card.innerHTML = `
+        <div class="profile-card-top">
+          <span class="profile-name">${escapeHtml(p.label)}</span>
+        </div>
+        <div class="profile-detail">${escapeHtml(p.name)}</div>
+        <div class="profile-detail">${escapeHtml(p.phone)}</div>
+        <div class="profile-detail">${escapeHtml(p.email)}</div>
+        <div class="profile-actions">
+          <a class="bookmarklet-link" href="${bmUrl}" title="Drag this to your bookmarks bar">📌 ${escapeHtml(p.label)}'s Bookmarklet</a>
+          <button class="copy-btn" data-idx="${i}">Copy</button>
+          <button class="delete-btn" data-idx="${i}">Delete</button>
+        </div>
+        <div class="drag-hint">Drag the green button to your bookmarks bar. Then tap it on any Willis Park booking page.</div>
+      `;
+      list.appendChild(card);
+    });
+
+    list.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx);
+        const p = loadProfiles()[idx];
+        navigator.clipboard.writeText(makeBookmarklet(p)).then(() => {
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+        });
+      });
+    });
+
+    list.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx);
+        const profiles = loadProfiles();
+        const label = profiles[idx].label;
+        if (confirm('Delete profile "' + label + '"?')) {
+          profiles.splice(idx, 1);
+          storeProfiles(profiles);
+          renderProfiles();
+        }
+      });
+    });
+  }
+
+  function saveProfile() {
+    const label = document.getElementById('pf-label').value.trim();
+    const name = document.getElementById('pf-name').value.trim();
+    const phone = document.getElementById('pf-phone').value.trim();
+    const email = document.getElementById('pf-email').value.trim();
+    if (!label || !name || !phone || !email) {
+      alert('Please fill in all fields.');
+      return;
+    }
+    const profiles = loadProfiles();
+    profiles.push({label, name, phone, email});
+    storeProfiles(profiles);
+    document.getElementById('pf-label').value = '';
+    document.getElementById('pf-name').value = '';
+    document.getElementById('pf-phone').value = '';
+    document.getElementById('pf-email').value = '';
+    renderProfiles();
+  }
+
+  function openPanel() {
+    renderProfiles();
+    document.getElementById('panel-overlay').classList.add('open');
+  }
+
+  function closePanel(e) {
+    if (!e || e.target === document.getElementById('panel-overlay')) {
+      document.getElementById('panel-overlay').classList.remove('open');
     }
   }
 </script>

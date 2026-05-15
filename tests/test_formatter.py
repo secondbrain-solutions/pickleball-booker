@@ -32,3 +32,19 @@ def test_format_groups_by_time():
     pos_8 = result.index("8:00am")
     pos_9 = result.index("9:00am")
     assert pos_8 < pos_9
+
+
+def test_format_sorts_chronologically_not_lexicographically():
+    """6am, 10am, 11am should appear in that order — not 10, 11, 6 (string sort)."""
+    slots = [
+        {"court": "Pickleball 1", "time": "10:00am", "booking_url": "https://example.com/10"},
+        {"court": "Pickleball 1", "time": "11:00am", "booking_url": "https://example.com/11"},
+        {"court": "Pickleball 1", "time": "6:00am", "booking_url": "https://example.com/6"},
+        {"court": "Pickleball 1", "time": "2:00pm", "booking_url": "https://example.com/14"},
+    ]
+    result = format_results(slots, "Tuesday")
+    pos_6 = result.index("6:00am")
+    pos_10 = result.index("10:00am")
+    pos_11 = result.index("11:00am")
+    pos_2pm = result.index("2:00pm")
+    assert pos_6 < pos_10 < pos_11 < pos_2pm

@@ -21,6 +21,8 @@ def parse_availability_html(html: str) -> list[dict]:
         if not time_cell:
             continue
         time_str = time_cell.get_text(strip=True)
+        if not time_str:
+            continue
 
         court_cells = row.select("td.v4-court-col")
         for i, cell in enumerate(court_cells):

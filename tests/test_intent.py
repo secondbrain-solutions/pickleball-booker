@@ -29,7 +29,39 @@ def test_saturday_arvo():
 
 def test_specific_time_6pm():
     result = parse_intent("Friday 6pm")
-    assert result["time_range"] == {"start": "1800", "end": "2000"}
+    assert result["time_range"] == {"start": "1800", "end": "1900"}
+    assert result["specific_time"] is True
+
+
+def test_specific_time_ampm_dots():
+    result = parse_intent("Tuesday 8 a.m.")
+    assert result["time_range"] == {"start": "0800", "end": "0900"}
+    assert result["specific_time"] is True
+
+
+def test_named_period_not_specific():
+    result = parse_intent("Tuesday morning")
+    assert result["specific_time"] is False
+
+
+def test_specific_court_digit():
+    result = parse_intent("Tuesday 8am court 3")
+    assert result["specific_court"] == 3
+
+
+def test_specific_court_pickleball_prefix():
+    result = parse_intent("pickleball 2 saturday")
+    assert result["specific_court"] == 2
+
+
+def test_specific_court_word():
+    result = parse_intent("Friday evening court three")
+    assert result["specific_court"] == 3
+
+
+def test_no_court_specified():
+    result = parse_intent("Tuesday morning")
+    assert result["specific_court"] is None
 
 
 def test_tomorrow():
